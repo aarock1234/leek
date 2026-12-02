@@ -1,0 +1,21 @@
+# Generators the bench races on Linux, as `race.sh` sets them up. NVRTC comes
+# from the system CUDA install, so no library paths are needed. See
+# `tools.toml` for how tools are launched and scored.
+
+[[tool]]
+name = "leek"
+device = "GPU (CUDA)"
+program = "../target/release/leek"
+args = ["search", "--prefix", "{prefix}", "--out", "{out}", "--count", "0", "--quiet"]
+
+[[tool]]
+name = "honion"
+device = "GPU (CUDA)"
+program = "../tools/honion/target/release/honion"
+args = ["search", "--prefix", "{prefix}", "--out", "{out}", "--count", "0", "--quiet"]
+
+[[tool]]
+name = "prefix32"
+device = "GPU (OpenCL)"
+program = "../tools/prefix32/prefix32"
+args = ["--gpu", "--no-print", "{prefix}"]

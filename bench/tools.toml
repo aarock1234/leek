@@ -1,0 +1,43 @@
+# Generators the bench races on Windows. Paths are relative to this file.
+#
+# Every tool runs with its working directory set to a fresh, empty output
+# directory, and these placeholders are substituted into its arguments:
+#
+#   {prefix}  the prefix searched this round
+#   {out}     the absolute path of that output directory
+#
+# A tool must keep searching until it is stopped, writing one `<address>.onion`
+# directory per match. The bench counts those directories, so no tool's own
+# speed counter is ever trusted.
+#
+# The other generators are not part of this repository. Clone and build them
+# under `tools/`, which git ignores:
+#
+#   honion    https://github.com/Splinters-io/honion  (cargo build --release)
+#   prefix32  https://github.com/0xROOTPLS/Prefix32   (a release binary)
+#
+# honion is Unix-only upstream. To build it on Windows, put `#[cfg(unix)]` on
+# the Unix permission calls in `crates/honion-keyfile/src/store.rs`.
+
+# Prepended to PATH for every tool: where the NVRTC libraries are.
+library_paths = [
+    "../runtime/cuda_nvrtc-windows-x86_64-13.1.115-archive/bin/x64",
+]
+
+[[tool]]
+name = "leek"
+device = "GPU (CUDA)"
+program = "../target/release/leek.exe"
+args = ["search", "--prefix", "{prefix}", "--out", "{out}", "--count", "0", "--quiet"]
+
+[[tool]]
+name = "honion"
+device = "GPU (CUDA)"
+program = "../tools/honion/target/release/honion.exe"
+args = ["search", "--prefix", "{prefix}", "--out", "{out}", "--count", "0", "--quiet"]
+
+[[tool]]
+name = "prefix32"
+device = "GPU (OpenCL)"
+program = "../tools/prefix32/prefix32.exe"
+args = ["--gpu", "--no-print", "{prefix}"]

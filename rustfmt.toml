@@ -1,0 +1,6 @@
+# Match Cargo.toml, so rustfmt run directly agrees with `cargo fmt`.
+edition = "2024"
+style_edition = "2024"
+
+# Every nonempty struct literal gets one field per line.
+struct_lit_width = 0

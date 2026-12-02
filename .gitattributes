@@ -1,0 +1,3 @@
+# Store and check out text with LF everywhere, so shell scripts run on Linux
+# and the embedded kernel sources hash the same on every platform.
+* text=auto eol=lf

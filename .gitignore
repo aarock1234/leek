@@ -1,0 +1,15 @@
+# Build output
+target/
+
+# Other generators, cloned and built locally for the race
+/tools/
+
+# NVIDIA redistributables
+/runtime/
+
+# Benchmark sessions, which hold real secret keys with --keep-keys
+/bench/runs/
+
+# Generated onion keys: real secrets
+/keys/
+*.onion/

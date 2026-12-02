@@ -1,0 +1,19 @@
+[workspace]
+resolver = "3"
+members = [
+    "engine",
+    "bench",
+]
+# Other generators cloned here for the race keep their own workspaces.
+exclude = [
+    "tools",
+]
+
+[workspace.package]
+edition = "2024"
+rust-version = "1.88"
+license = "MIT"
+repository = "https://github.com/aarock1234/leek"
+
+[profile.release]
+lto = "thin"

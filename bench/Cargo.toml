@@ -1,0 +1,18 @@
+[package]
+name = "onion-bench"
+version = "0.1.0"
+description = "Benchmarks Tor v3 vanity generators by counting the keys they actually write"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+csv = "1.4.0"
+jiff = "1.1.0"
+rand = "0.10.4"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1.2.3"
