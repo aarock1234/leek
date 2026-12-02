@@ -1,0 +1,80 @@
+name: Release
+
+on:
+    push:
+        tags: ['v*.*.*']
+
+jobs:
+    ci:
+        uses: ./.github/workflows/ci.yaml
+
+    create:
+        name: Create the release
+        needs: ci
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+            - run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes
+              env:
+                  GH_TOKEN: ${{ github.token }}
+
+    build:
+        name: Build for ${{ matrix.platform }}
+        needs: create
+        strategy:
+            matrix:
+                include:
+                    # Pinned, because the runner's glibc is the oldest the binary runs on.
+                    - os: ubuntu-24.04
+                      platform: linux-x86_64
+                      binary: leek
+                    - os: windows-latest
+                      platform: windows-x86_64
+                      binary: leek.exe
+        runs-on: ${{ matrix.os }}
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+
+            - name: Setup Rust
+              run: rustup toolchain install stable --profile minimal
+
+            - name: Build
+              run: cargo build --release --locked --package leek
+
+            - name: Package and upload
+              shell: bash
+              env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  name="leek-$GITHUB_REF_NAME-${{ matrix.platform }}"
+                  mkdir "$name"
+                  cp "target/release/${{ matrix.binary }}" README.md LICENSE "$name/"
+
+                  if [ "$RUNNER_OS" = "Windows" ]; then
+                      archive="$name.zip"
+                      7z a "$archive" "$name"
+                  else
+                      archive="$name.tar.gz"
+                      tar czf "$archive" "$name"
+                  fi
+
+                  gh release upload "$GITHUB_REF_NAME" "$archive"
+
+    checksums:
+        name: Publish checksums
+        needs: build
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - uses: actions/checkout@v7
+            - env:
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  gh release download "$GITHUB_REF_NAME" --dir assets
+                  (cd assets && sha256sum * > SHA256SUMS)
+                  gh release upload "$GITHUB_REF_NAME" assets/SHA256SUMS

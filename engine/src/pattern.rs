@@ -92,6 +92,19 @@ impl Prefix {
     }
 }
 
+/// Keys examined, on average, before one matches any of `prefixes`.
+///
+/// Treats the prefixes as disjoint. Where one starts with another, this
+/// counts their overlap twice and so reads slightly low.
+pub fn expected_attempts(prefixes: &[Prefix]) -> f64 {
+    let match_probability: f64 = prefixes
+        .iter()
+        .map(|prefix| 0.5f64.powi(prefix.difficulty_bits() as i32))
+        .sum();
+
+    1.0 / match_probability
+}
+
 impl fmt::Display for Prefix {
     fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
         formatter.write_str(&self.0)

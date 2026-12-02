@@ -7,6 +7,7 @@ mod gpu;
 mod key;
 mod keyfile;
 mod pattern;
+mod progress;
 mod search;
 mod tune;
 mod walk;

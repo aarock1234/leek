@@ -1,5 +1,6 @@
 # leek
 
+[![CI](https://github.com/aarock1234/leek/actions/workflows/ci.yaml/badge.svg)](https://github.com/aarock1234/leek/actions/workflows/ci.yaml)
 [![License](https://img.shields.io/badge/License-MIT-blue)](LICENSE)
 ![Rust](https://img.shields.io/badge/rust-1.88%2B-orange)
 ![CUDA](https://img.shields.io/badge/GPU-NVIDIA_CUDA-76b900)
@@ -8,28 +9,26 @@ leek finds [Tor onion service](https://community.torproject.org/onion-services/)
 
 ```console
 $ leek search --prefix leekgpu --out keys
-leek: searching for leekgpu (35 bits)
+leek: searching for leekgpu, which 1 key in 34.4 billion matches
   NVIDIA GeForce RTX 5080, 84 SMs, 64512 walks, 80 registers, 32 KB local memory per walk
   2049 candidates per batch, one inversion each
-leekgpunwazxe5cnopqwbpfn3fupt55tsovzstn7pj27twvyikslesyd.onion
-  written to keys/leekgpunwazxe5cnopqwbpfn3fupt55tsovzstn7pj27twvyikslesyd.onion
+leekgpuj7fizbuffwiwhmolyfz2vpucsyipeqyito22n3xtfex4cbfyd.onion
+  written to keys/leekgpuj7fizbuffwiwhmolyfz2vpucsyipeqyito22n3xtfex4cbfyd.onion
 ```
 
-## Setup
+## Install
 
-leek needs three things:
+leek needs an NVIDIA GPU with a current driver, and NVRTC, NVIDIA's runtime compiler. Pick one of three ways to get the binary:
 
-- An NVIDIA GPU with a current driver
-- [Rust](https://rustup.rs) 1.88 or newer
-- NVRTC, NVIDIA's runtime compiler, which ships with the CUDA toolkit
+- **Download it**: take the Windows or Linux archive from the [latest release](https://github.com/aarock1234/leek/releases/latest) and check it against `SHA256SUMS`
+- **Install it with Cargo**: `cargo install --git https://github.com/aarock1234/leek leek`
+- **Build it from source**: run `cargo build --release` in the repository root; the binary is `target/release/leek`
 
-Build it from the repository root:
+The last two need [Rust](https://rustup.rs) 1.88 or newer. The Linux download needs glibc 2.39 or newer, which Ubuntu 24.04 has.
 
-```sh
-cargo build --release
-```
+### Where NVRTC comes from
 
-The binary is `target/release/leek`. The full CUDA toolkit is optional on Windows: put `nvrtc64_130_0.dll` and `nvrtc-builtins64_131.dll` from NVIDIA's [NVRTC archive](https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvrtc/windows-x86_64/) beside `leek.exe`. leek is tested with CUDA 13.1 on Windows and CUDA 12.8 on Linux.
+NVRTC ships with the CUDA toolkit. On Windows the toolkit is optional: put `nvrtc64_130_0.dll` and `nvrtc-builtins64_131.dll` from NVIDIA's [NVRTC archive](https://developer.download.nvidia.com/compute/cuda/redist/cuda_nvrtc/windows-x86_64/) beside `leek.exe`. leek is tested with CUDA 13.1 on Windows and CUDA 12.8 on Linux.
 
 ## Usage
 
@@ -47,9 +46,13 @@ leek search --prefix yourname --out keys
 | `--quiet` | Print only the addresses found |
 | `--retune` | Time the kernel variants for this GPU again |
 
-A prefix uses the letters `a` to `z` and the digits `2` to `7`, up to 12 characters. Each folder holds `hostname`, `hs_ed25519_public_key` and `hs_ed25519_secret_key`, ready to use as a Tor `HiddenServiceDir`.
+A prefix uses the letters `a` to `z` and the digits `2` to `7`, up to 12 characters. Each folder holds `hostname`, `hs_ed25519_public_key` and `hs_ed25519_secret_key`, ready to use as a Tor `HiddenServiceDir`. Tor 0.4.9.17 started an onion service from a leek key, and a page fetched through Tor from that address loaded.
 
 The first run on a GPU takes a few seconds longer: leek compiles three variants of its kernel, times each, and remembers the fastest.
+
+### Stopping and starting again
+
+leek has no checkpoint to resume from, because a search has nothing to resume. Every key is an independent try, so a search you restart has the same expected time left as one that kept running. A checkpoint would also put the secret starting point on disk.
 
 ### How long a prefix takes
 

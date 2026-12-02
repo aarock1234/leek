@@ -1,0 +1,31 @@
+name: CI
+
+on:
+    pull_request:
+    push:
+        branches:
+            - main
+    workflow_call:
+
+jobs:
+    verify:
+        strategy:
+            matrix:
+                os: [ubuntu-latest, windows-latest]
+        runs-on: ${{ matrix.os }}
+        steps:
+            - name: Checkout
+              uses: actions/checkout@v7
+
+            - name: Setup Rust
+              run: rustup toolchain install stable --profile minimal --component rustfmt,clippy
+
+            - name: Check formatting
+              run: cargo fmt --check
+
+            - name: Lint
+              run: cargo clippy --release --locked -- --deny warnings
+
+            # No GPU is needed to build: the CUDA libraries are loaded at run time.
+            - name: Build
+              run: cargo build --release --locked

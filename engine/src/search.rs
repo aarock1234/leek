@@ -13,15 +13,13 @@ use crate::gpu::{Device, DeviceConfig, DeviceHit};
 use crate::key::{SecretScalar, Verification, VerifiedKey};
 use crate::keyfile::write_service_dir;
 use crate::pattern::Prefix;
+use crate::progress::{self, Progress};
 use crate::tune::{self, TuneRequest};
 use crate::walk::{Position, WalkLayout};
 
 /// Hits a launch may report before some are dropped. At 12 G/s and the
 /// shortest prefixes worth benchmarking this is far more than a launch finds.
 const MAX_HITS_PER_LAUNCH: u32 = 1 << 16;
-
-/// How often the progress line is refreshed.
-const PROGRESS_INTERVAL: Duration = Duration::from_secs(2);
 
 pub struct SearchOptions {
     pub prefixes: Vec<Prefix>,
@@ -42,14 +40,6 @@ pub struct SearchOptions {
     /// noise.
     pub launch_time: Duration,
     pub quiet: bool,
-}
-
-/// Running totals for the progress line.
-struct Progress {
-    started: Instant,
-    last_report: Instant,
-    examined: u64,
-    found: u64,
 }
 
 /// A launch in flight: which batches of the walks it covers.
@@ -84,20 +74,14 @@ pub fn run(options: &SearchOptions) -> Result<()> {
     let mut device = Device::open(&config, &layout, &filters)?;
 
     if !options.quiet {
-        report_start(&device, &layout, options);
+        progress::report_start(&options.prefixes, device.info(), &layout);
     }
 
     std::fs::create_dir_all(&options.out_dir)
         .with_context(|| format!("creating {}", options.out_dir.display()))?;
 
     let keys_per_batch = u64::from(device.info().threads) * layout.candidates_per_batch();
-
-    let mut progress = Progress {
-        started: Instant::now(),
-        last_report: Instant::now(),
-        examined: 0,
-        found: 0,
-    };
+    let mut progress = Progress::start(&options.prefixes);
 
     let mut current = Launch {
         first_batch: 0,
@@ -117,7 +101,7 @@ pub fn run(options: &SearchOptions) -> Result<()> {
         };
         device.launch(current.batches)?;
 
-        progress.examined += keys_per_batch * u64::from(finished.batches);
+        progress.add_examined(keys_per_batch * u64::from(finished.batches));
 
         if save_hits(&hits, finished, &layout, options, &mut progress)?.is_break() {
             return Ok(());
@@ -125,14 +109,14 @@ pub fn run(options: &SearchOptions) -> Result<()> {
 
         if options
             .duration
-            .is_some_and(|limit| progress.started.elapsed() >= limit)
+            .is_some_and(|limit| progress.elapsed() >= limit)
         {
-            report_progress(&mut progress);
+            progress.report();
             return Ok(());
         }
 
-        if !options.quiet && progress.last_report.elapsed() >= PROGRESS_INTERVAL {
-            report_progress(&mut progress);
+        if !options.quiet && progress.report_is_due() {
+            progress.report();
         }
     }
 }
@@ -164,8 +148,8 @@ fn save_hits(
             eprintln!("  written to {}", dir.display());
         }
 
-        progress.found += 1;
-        if options.count.is_some_and(|count| progress.found >= count) {
+        let found = progress.add_found();
+        if options.count.is_some_and(|count| found >= count) {
             return Ok(ControlFlow::Break(()));
         }
     }
@@ -199,48 +183,4 @@ fn verify_hit(
 
     VerifiedKey::verify(scalar, prefixes)
         .with_context(|| format!("verifying the candidate at {position:?}"))
-}
-
-fn report_start(device: &Device, layout: &WalkLayout, options: &SearchOptions) {
-    let info = device.info();
-
-    let prefixes: Vec<&str> = options.prefixes.iter().map(Prefix::as_str).collect();
-    let easiest = options
-        .prefixes
-        .iter()
-        .map(Prefix::difficulty_bits)
-        .min()
-        .unwrap_or(0);
-
-    eprintln!(
-        "leek: searching for {} ({easiest} bits)",
-        prefixes.join(", ")
-    );
-    eprintln!(
-        "  {}, {} SMs, {} walks, {} registers, {} KB local memory per walk",
-        info.name,
-        info.multiprocessors,
-        info.threads,
-        info.registers,
-        info.local_bytes / 1024
-    );
-    eprintln!(
-        "  {} candidates per batch, one inversion each",
-        layout.candidates_per_batch()
-    );
-}
-
-fn report_progress(progress: &mut Progress) {
-    let seconds = progress.started.elapsed().as_secs_f64();
-    let rate = progress.examined as f64 / seconds;
-
-    eprintln!(
-        "  {:>8.2} G examined  {:>6.2} G/s  {:>7.1}s  {} found",
-        progress.examined as f64 / 1e9,
-        rate / 1e9,
-        seconds,
-        progress.found
-    );
-
-    progress.last_report = Instant::now();
 }
