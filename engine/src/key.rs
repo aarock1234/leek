@@ -64,8 +64,9 @@ impl SecretScalar {
         let limbs = add_signed(self.limbs(), delta);
 
         let mut bytes = [0u8; SCALAR_LEN];
-        for (chunk, limb) in bytes.chunks_exact_mut(8).zip(limbs) {
-            chunk.copy_from_slice(&limb.to_le_bytes());
+        let (chunks, _) = bytes.as_chunks_mut::<8>();
+        for (chunk, limb) in chunks.iter_mut().zip(limbs) {
+            *chunk = limb.to_le_bytes();
         }
 
         let stepped = Self(bytes);
@@ -101,8 +102,9 @@ impl SecretScalar {
 
     fn limbs(&self) -> [u64; 4] {
         let mut limbs = [0u64; 4];
-        for (limb, chunk) in limbs.iter_mut().zip(self.0.chunks_exact(8)) {
-            *limb = u64::from_le_bytes(chunk.try_into().expect("chunks are 8 bytes"));
+        let (chunks, _) = self.0.as_chunks::<8>();
+        for (limb, chunk) in limbs.iter_mut().zip(chunks) {
+            *limb = u64::from_le_bytes(*chunk);
         }
         limbs
     }

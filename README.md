@@ -21,7 +21,7 @@ leekgpuj7fizbuffwiwhmolyfz2vpucsyipeqyito22n3xtfex4cbfyd.onion
 leek needs an NVIDIA GPU with a current driver, and NVRTC, NVIDIA's runtime compiler. Pick one of three ways to get the binary:
 
 - **Download it**: take the Windows or Linux archive from the [latest release](https://github.com/aarock1234/leek/releases/latest) and check it against `SHA256SUMS`
-- **Install it with Cargo**: `cargo install --git https://github.com/aarock1234/leek leek`
+- **Install it with Cargo**: `cargo install --locked --git https://github.com/aarock1234/leek leek`
 - **Build it from source**: run `cargo build --release` in the repository root; the binary is `target/release/leek`
 
 The last two need [Rust](https://rustup.rs) 1.88 or newer. The Linux download needs glibc 2.39 or newer, which Ubuntu 24.04 has.

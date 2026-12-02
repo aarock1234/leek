@@ -199,13 +199,15 @@ impl Device {
         }
 
         let words = self.stream.clone_dtoh(&self.hits)?;
-        let hits = words
-            .chunks_exact(HIT_WORDS)
+        let (records, _) = words.as_chunks::<HIT_WORDS>();
+
+        let hits = records
+            .iter()
             .take(kept)
-            .map(|hit| DeviceHit {
-                thread: hit[0],
-                batch: hit[1],
-                step: hit[2] as i32,
+            .map(|&[thread, batch, step, _filter]| DeviceHit {
+                thread,
+                batch,
+                step: step as i32,
             })
             .collect();
 
